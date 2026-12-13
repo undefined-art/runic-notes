@@ -1,0 +1,24 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Minify
+        run: |
+          mkdir dist
+          npx --yes html-minifier-terser@7.2.0 \
+            --collapse-whitespace --remove-comments --remove-attribute-quotes \
+            --collapse-boolean-attributes --remove-redundant-attributes \
+            --minify-css true --minify-js '{"compress":{"passes":3},"toplevel":true}' \
+            -o dist/index.html index.html
+          wc -c index.html dist/index.html
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/index.html --title "$GITHUB_REF_NAME" --generate-notes
